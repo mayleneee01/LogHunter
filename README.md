@@ -2,7 +2,7 @@
 
 Investigate SSH logins in your browser. Follow a source IP to an account, replay login attempts in file order, and check the original log line before recording a finding.
 
-[Download the standalone HTML](https://raw.githubusercontent.com/mayleneee01/LogHunter/main/index.html) · [Quick start](#quick-start) · [How priority works](#how-priority-works) · [MIT license](LICENSE)
+**[Open LogHunter](https://mayleneee01.github.io/LogHunter/)** · [Download the standalone HTML](https://raw.githubusercontent.com/mayleneee01/LogHunter/main/index.html) · [Quick start](#quick-start) · [How priority works](#how-priority-works) · [MIT license](LICENSE)
 
 ![LogHunter showing a successful SSH login after three failures for the same account, host and IP](docs/ssh-map.png)
 
