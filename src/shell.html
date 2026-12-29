@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LogHunter | Incident investigation</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<a class="skip" href="#work">Skip to content</a>
+<header><nav>
+<strong class="brand"><span data-icon="route"></span>Log<span>Hunter</span></strong>
+<button data-do="dashboard" id="homeButton" aria-pressed="true">Dashboard</button>
+
+<div class="spacer"></div>
+<button data-do="search" class="search" aria-label="Search file"><i data-icon="search"></i><span>Search file</span><kbd>/</kbd></button>
+<button data-do="help" class="plain" title="Help and shortcuts" aria-label="Help and shortcuts"><i data-icon="circle-help"></i></button>
+<button data-do="theme" id="theme" class="plain" aria-label="Change theme"></button>
+</nav></header>
+<main id="work">
+<noscript>Enable JavaScript to open LogHunter.</noscript>
+<section id="dashboard">
+<h1 tabindex="-1" id="homeTitle">Dashboard</h1>
+<section class="importBox">
+<div><h2>Investigate a log file</h2><p>Open and search a log. Your file stays in this browser.</p>
+<small>LOG, TXT, CSV or JSON · UTF-8 · Maximum 5 MiB</small></div>
+<button class="accent" data-do="openFile">Choose file</button>
+<input id="upload" type="file" accept=".log,.txt,.csv,.json" hidden>
+</section>
+<p role="status" id="fileStatus"></p>
+<section id="reader" hidden>
+<div class="line"><h2 id="fileTitle"></h2><div class="spacer"></div><button data-do="clearFile">Close file</button></div>
+<section id="analysis" hidden>
+<h3>SSH activity</h3>
+<p id="totals"></p>
+<div class="line"><select id="ip" aria-label="Filter source address"></select><button data-do="openFileMap" class="accent">File map</button><button data-do="filePlay" id="filePlay">Play log</button></div>
+<div id="fileSteps"></div>
+<input type="range" id="fileSeek" min="0" aria-label="SSH activity sequence">
+<p id="filePosition" aria-live="polite"></p>
+<pre id="fileEvidence"></pre>
+<p id="fileHint"></p>
+</section>
+<h3>File contents</h3>
+<input id="findLine" type="search" aria-label="Search lines" placeholder="Search file contents">
+<p id="count" role="status"></p><pre id="raw" tabindex="0"></pre>
+<small id="formatHint">Playback is available for Linux SSH authentication logs. Other formats open as text.</small>
+</section>
+<section hidden><div class="line"><h2>Practice</h2><div class="spacer"></div><button data-do="resume" id="resume">Open map</button></div>
+<div id="caseList"></div></section>
+</section>
+<div id="investigation" hidden>
+<div class="heading">
+<div><div class="crumb" id="crumb"></div><h1><button id="name" data-do="cases"></button></h1><p id="intro"></p></div>
+<div class="actions"><button data-do="notes"><i data-icon="notebook-pen"></i>Notes</button><button class="accent" data-do="export"><i data-icon="download"></i>Export report</button></div>
+</div>
+<div id="sourceFilter" class="line" hidden><label for="mapIP">Jump to IP</label><select id="mapIP"></select><small>Mapped by IP and host in file order. Closing the file clears your notes.</small></div>
+<div class="workspace">
+<section class="canvas" aria-label="Incident reconstruction">
+<div class="toolbar">
+<div class="tabs"><button data-do="map"><i data-icon="git-fork"></i>Map</button><button data-do="list"><i data-icon="list"></i>Log</button><button data-do="tech"><i data-icon="scan-line"></i>ATT&amp;CK</button></div>
+<div class="tools">
+<select id="filter" aria-label="Filter priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option><option>Bookmarked</option><option>Not reviewed</option></select>
+</div></div>
+<div id="view"></div>
+<div class="player">
+<div class="line"><button data-do="prev" class="plain" aria-label="Previous event (left arrow)" title="Previous"><i data-icon="skip-back"></i></button>
+<button data-do="play" id="play" class="accent round"></button>
+<button data-do="next" class="plain" aria-label="Next event (right arrow)" title="Next"><i data-icon="skip-forward"></i></button></div>
+<div class="scrub"><input id="seek" type="range" min="0" value="0" aria-label="Event sequence"><div id="times"></div></div>
+<button data-do="speed" id="speed" aria-label="Playback speed 1×" title="Change playback speed">1×</button>
+</div>
+</section>
+<aside id="detail" aria-label="Evidence details"></aside>
+</div>
+<section class="timeline">
+<div class="line"><h2>Event sequence</h2><div class="spacer"></div><span id="progress"></span></div>
+<div id="strip"></div></section>
+</div>
+<footer>LogHunter<span id="storage">Files and notes stay in this tab.</span></footer>
+</main>
+<div id="announcer" class="sr" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="line"><h2 id="modalTitle"></h2><div class="spacer"></div><button class="plain" data-do="close" aria-label="Close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+<div id="paper"></div>
+<script>/* JS */</script>
+</body></html>
