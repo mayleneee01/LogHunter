@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LogHunter | Incident investigation</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101115;--panel:#181a20;--canvas:#14161b;--elev:#21242b;--hover:#2c2f39;--edge:#34363e;--edge2:#505462;--text:#f4f4f6;--muted:#afb2bf;--accent:#ff776b;--cta:#ff786d;--ctaHover:#ff968a;--tint:#41282b;--ok:#73d9b6;--dots:#292c35;--shadow:#08090c66}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f2f5;--panel:#fff;--canvas:#f9fafb;--elev:#f1f2f6;--hover:#e5e7ee;--edge:#d5d7de;--edge2:#828699;--text:#191921;--muted:#515563;--accent:#ad3026;--tint:#ffe4df;--ok:#0c6a4f;--dots:#d9dce4;--shadow:#20203014}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Lato,system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,a,input[type=range]{cursor:pointer;touch-action:manipulation}
+button,select{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:650;background:var(--elev);border:1px solid var(--edge);border-radius:9px;padding:0 15px;min-height:40px;line-height:1.28;transition:background .16s,border-color .16s,color .16s,transform .12s,box-shadow .16s}
+button:disabled,input:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover,select:hover{background:var(--hover);border-color:var(--edge2)}
+button:not(:disabled):active{transform:translateY(1px) scale(.98)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+a{color:var(--accent);text-underline-offset:4px}
+svg{flex-shrink:0;vertical-align:middle}
+i,[data-icon]{display:inline-flex}
+p,h1,h2,h3{margin:0}
+h1,h2,h3{line-height:1.22}
+h2{font-size:21px;letter-spacing:-.45px}
+h3{font-size:15px;margin:21px 0 6px}
+p,small,dt,footer,.crumb,.eyebrow,time,#progress{color:var(--muted)}
+small{display:block;font-size:13px;line-height:1.5;font-weight:450}
+time,code,kbd,.crumb,.eyebrow,#progress,.glyph small{font:13px/1.4 'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums}
+button.accent{color:#280d0c;background:var(--cta);border-color:var(--cta);box-shadow:inset 0 1px #ffffff54,0 2px 0 #a03932}
+button.accent:not(:disabled):hover{background:var(--ctaHover);border-color:var(--ctaHover);transform:translateY(-1px);box-shadow:inset 0 1px #ffffff65,0 3px 0 #a03932}
+button.accent:not(:disabled):active{transform:translateY(1px);box-shadow:none}
+button.plain{background:transparent;padding:0;width:38px;min-height:38px;border-color:transparent;color:var(--muted)}
+button.plain:hover{color:var(--text)}
+button.round{border-radius:50%;width:44px;height:44px;padding:0}
+button.round svg{fill:currentColor}
+.line,.actions,nav,.heading,.toolbar,.tabs,.player,.decision,.eventRow,.option,footer{display:flex;align-items:center;gap:10px}
+.spacer{flex:1}
+.skip,.sr{position:absolute;left:-10000px}
+.skip:focus{left:10px;top:10px;z-index:20;padding:12px;background:var(--panel)}
+header{background:var(--panel);border-bottom:1px solid var(--edge)}
+nav,main{width:min(94%,1480px);margin:auto}
+nav{min-height:70px}
+.brand{display:flex;align-items:center;font-size:25px;font-weight:900;letter-spacing:-1.1px}
+.brand span{color:var(--accent)}
+.brand svg{width:31px;height:31px;margin-right:9px;stroke-width:2.25}
+.navcase{background:none;border:0;margin-left:18px}
+.search{font-size:14px;color:var(--muted);font-weight:500;padding:0 11px;min-height:36px}
+kbd{border:1px solid var(--edge2);border-radius:4px;padding:0 6px;margin-left:45px}
+main{padding:30px 0 22px}
+.heading{justify-content:space-between;gap:22px;margin-bottom:26px}
+.crumb{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+#name{font-size:clamp(28px,2.55vw,40px);padding:0;text-align:left;font-weight:800;letter-spacing:-.035em;border:0;background:none;margin:5px 0;gap:14px}
+#name svg{color:var(--muted)}
+#name:hover,#name:hover svg{color:var(--accent)}
+.actions{flex-shrink:0}
+.actions button{min-height:44px;padding-inline:18px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(319px,26vw,375px);gap:18px}
+.canvas,aside,.timeline{border:1px solid var(--edge);background:var(--panel);border-radius:15px;min-width:0}
+.canvas{display:flex;flex-direction:column;overflow:hidden}
+.toolbar{padding:14px 18px;justify-content:space-between;border-bottom:1px solid var(--edge);flex-wrap:wrap}
+.tabs{gap:4px}
+.tabs button{border:1px solid transparent;color:var(--muted);background:transparent;min-height:36px;padding:0 12px;font-size:14px}
+.tabs [aria-pressed=true]{background:var(--hover);color:var(--text);border-color:var(--edge2)}
+.tabs [aria-pressed=true] svg{color:var(--accent)}
+select{color:var(--text);font-size:14px;min-height:36px;padding:0 9px;background:var(--panel)}
+#view{flex:1;display:grid;grid-template-columns:minmax(0,1fr);background:var(--canvas);min-height:452px}
+.stage{position:relative;min-width:0}
+.mapScroll{position:absolute;inset:0 0 50px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge2) var(--canvas)}
+.diagram{position:relative;min-width:780px;height:100%;min-height:400px;background:radial-gradient(circle,var(--dots) 1.05px,transparent 1.25px) center/19px 19px}
+.roads{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--edge2);stroke-width:2;stroke-dasharray:5 6}
+.roads .traced{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:none}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;width:66px;height:66px;padding:0;min-height:0;justify-content:center;background:none;border:0}
+.node:not(:disabled):hover,.node:not(:disabled):active{background:transparent;transform:translate(-50%,-50%)}
+.glyph{display:grid;place-content:center;position:relative;width:58px;height:58px;border-radius:17px;border:1px solid var(--edge2);background:var(--elev);box-shadow:0 5px 12px var(--shadow);transition:transform .2s,background .2s,box-shadow .2s}
+.glyph small{display:grid;place-content:center;width:23px;height:21px;border-radius:6px;position:absolute;right:-8px;top:-7px;font-size:11px;color:var(--text);background:var(--hover);border:1px solid var(--edge2)}
+.path .glyph{border-color:var(--accent);color:var(--accent)}
+.node:hover .glyph{transform:translateY(-3px);border-color:var(--accent)}
+.node:active .glyph{transform:scale(.94)}
+.node[aria-pressed=true] .glyph{background:var(--cta);color:#280d0c;box-shadow:0 0 0 7px var(--tint),0 6px 15px var(--shadow);border-color:var(--cta)}
+.nodeName,.node time{position:absolute;top:calc(100% + 10px);width:max-content;max-width:150px;background:var(--canvas);font-size:14px;font-weight:700}
+.node time{top:calc(100% + 32px);font-size:12px;font-weight:400}
+.node[aria-pressed=true] .nodeName,.nodeName svg{color:var(--accent)}
+.nodeName svg{margin-left:3px}
+.legend,.zooms{position:absolute;display:flex;align-items:center}
+.legend{left:21px;bottom:15px;gap:18px;color:var(--muted);font-size:12px}
+.legend span:before{display:inline-block;content:"";width:21px;border-top:2px solid var(--accent);margin-right:7px;vertical-align:middle}
+.legend span+span:before{border-top:2px dashed var(--muted)}
+.zooms{bottom:7px;right:15px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+.zooms button.plain{width:33px;min-height:31px}
+.player{padding:16px 20px;border-top:1px solid var(--edge);gap:20px}
+.player .line{gap:4px}
+.scrub{min-width:0;flex:1}
+#seek{width:100%;margin:0;accent-color:var(--accent);display:block;height:23px}
+#times{display:flex;justify-content:space-between}
+#times time{font-size:12px}
+#times time:nth-child(2){color:var(--accent)}
+#speed{padding:0 9px;min-height:32px;font-size:13px}
+aside{padding:17px 22px 21px;display:flex;flex-direction:column}
+aside h2{font-size:25px;margin:7px 0 10px}
+.eyebrow{text-transform:uppercase;letter-spacing:.06em}
+.star[aria-pressed=true],.withNote{color:var(--accent)}
+.star[aria-pressed=true] svg{fill:var(--accent)}
+.meta{gap:16px}
+.risk{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--muted);font-weight:bold}
+.risk:before{content:'';height:8px;width:8px;border-radius:50%;background:currentColor}
+.High{color:var(--accent)}
+.Low,button.ok{color:var(--ok)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;padding:15px 0;border-block:1px solid var(--edge);margin:16px 0 0;font-size:14px}
+dd{margin:0;overflow-wrap:anywhere;text-align:right}
+.tech{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:14px;text-decoration:none}
+.tech:hover{text-decoration:underline}
+.tech code{padding:3px 5px;background:var(--tint);border-radius:4px}
+.decision{margin-top:auto;padding-top:20px}
+.decision button:first-child{flex:1}
+.decision button+button{padding:0 12px}
+.timeline{padding:20px 22px;margin-top:18px}
+.timeline h2{font-size:18px}
+#strip{margin-top:18px;display:flex;flex-wrap:wrap;gap:6px}
+#strip button{flex:1 1 125px;display:block;text-align:left;padding:11px 12px;border-radius:6px;font-size:14px;background:transparent;border-color:transparent;border-top:2px solid var(--edge2)}
+#strip button:hover{background:var(--hover)}
+#strip button[aria-pressed=true]{border-top-color:var(--accent);background:var(--tint)}
+#strip span{display:flex;align-items:center;gap:10px;color:var(--muted);margin-bottom:6px;font-size:13px}
+#strip [aria-pressed=true] span,#strip svg{color:var(--accent)}
+footer{justify-content:space-between;font-size:13px;margin-top:20px;flex-wrap:wrap}
+.scrollRows{overflow:auto;height:100%;max-height:560px;padding:10px 18px}
+.scrollRows p{margin:10px 0}
+.eventRow,.option{padding:14px 12px;gap:16px;text-align:left;width:100%;border-radius:0;background:transparent;border:0;border-bottom:1px solid var(--edge)}
+.eventRow span:nth-child(2),.option span{flex:1;min-width:0}
+.option time{flex-shrink:0}
+.eventRow small,.option small{margin-top:4px}
+.eventRow[aria-pressed=true]{background:var(--tint)}
+.eventRow[aria-pressed=true] svg,.option code{color:var(--accent)}
+.empty{place-self:center;text-align:center;padding:24px}
+.empty p{margin:12px}
+dialog{color:var(--text);background:var(--panel);border:1px solid var(--edge2);border-radius:15px;width:min(92vw,550px);padding:22px;max-height:85dvh}
+dialog::backdrop{background:#06080ecc}
+#modalBody{margin-top:12px}
+#modalBody p{margin:12px 0}
+textarea,#query{border:1px solid var(--edge2);border-radius:8px;background:var(--canvas);width:100%;font-size:16px;padding:12px}
+textarea{resize:vertical;min-height:165px;margin-bottom:18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:10px;visibility:hidden;z-index:5}
+#toast.show{visibility:visible}
+#paper{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .traced{animation:trace .38s ease-out}
+  @keyframes trace{from{stroke-dasharray:0 800}to{stroke-dasharray:800 0}}
+  dialog[open]{animation:appear .15s ease-out}
+  @keyframes appear{from{opacity:0;transform:translateY(6px)}}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1020px){
+.workspace{grid-template-columns:minmax(0,1fr)}
+.heading{align-items:start;flex-direction:column;gap:14px}
+main{padding-top:20px}
+aside{padding:18px 22px}
+#strip button{flex-basis:28%}
+}
+@media(max-width:720px){
+nav,main{width:94%}
+nav{gap:3px;min-height:58px}
+.brand{font-size:20px}
+.brand svg{width:23px;margin-right:5px}
+.navcase{margin:0;padding:0 8px;font-size:14px}
+.navcase i,.search span,kbd{display:none}
+.search,button.plain{padding:0;min-height:36px;width:34px}
+.search{background:none;border-color:transparent}
+.heading{margin-bottom:16px}
+.heading p{font-size:14px}
+.actions{width:100%}
+.actions button{padding-inline:10px;font-size:14px}
+.actions .accent{flex:1}
+.toolbar{padding:10px 12px;gap:9px}
+.tabs,.tools,select{width:100%}
+.tabs button{padding:0 6px;gap:5px;flex:1;font-size:13px}
+#view{min-height:380px}
+.mapScroll{inset:0 0 49px}
+.diagram{min-width:0;min-height:330px}
+.glyph{width:44px;height:44px;border-radius:12px}
+.glyph>svg{width:20px}
+.glyph small{right:-7px;top:-8px}
+.node{width:46px;height:46px}
+.nodeName{top:calc(100% + 5px);font-size:12px;max-width:96px}
+.node time{display:none}
+.legend{left:10px;font-size:11px;gap:8px}
+.legend span:before{width:12px;margin-right:4px}
+.zooms{right:8px}
+.player{padding:10px;gap:6px;flex-wrap:wrap;justify-content:space-between}
+.player .line{order:2}
+.scrub{flex:1 0 100%}
+#speed{order:3;min-height:38px;min-width:48px}
+.timeline{padding:16px 12px}
+#strip button{flex-basis:43%;padding:9px 6px;font-size:13px}
+.timeline h2{font-size:16px}
+#progress{font-size:12px}
+.scrollRows{padding:6px}
+.eventRow,.option{gap:8px;padding:14px 5px;font-size:14px;overflow-wrap:anywhere}
+.eventRow time{display:none}
+.dialog,.option small{overflow-wrap:anywhere}
+dialog{padding:16px}
+}
+@media(max-width:360px){.legend span+span,.tabs svg{display:none}.nodeName{max-width:82px}.brand svg{display:none}}
+@media print{
+body{background:white;color:#111}
+body>*:not(#paper){display:none!important}
+#paper{display:block}
+#paper p,#paper small{color:#222;margin:6px 0}
+#paper section{break-inside:avoid;border-top:1px solid #999;padding:12px 0}
+.reportNote{white-space:pre-wrap;overflow-wrap:anywhere}
+@page{margin:14mm}
+}
+[hidden]{display:none!important}
+#homeButton{margin-left:14px}
+#homeButton[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.navcase{margin-left:0}
+#dashboard{max-width:980px;margin:auto;overflow-wrap:anywhere}
+#homeTitle{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;margin:10px 0 22px}
+.importBox,#reader{border-radius:14px;border:1px solid var(--edge);background:var(--panel);padding:24px}
+.importBox{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.importBox p,#fileStatus,#count{margin:9px 0}
+.importBox button{min-height:46px;padding-inline:26px}
+#fileStatus{color:var(--accent)}
+#dashboard .line{flex-wrap:wrap}
+#caseList{margin-top:12px}
+#findLine{margin-top:18px;padding:12px;border-radius:8px;background:var(--canvas);border:1px solid var(--edge2);width:100%;font-size:16px}
+#raw{overflow:auto;max-height:45vh;background:var(--canvas);padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+@media(max-width:720px){
+nav{flex-wrap:wrap;padding:8px 0}
+#homeButton,.navcase{order:2;flex:1 0 40%;margin:5px 0 0}
+.importBox button{width:100%}
+.importBox,#reader{padding:16px}
+}
+#analysis{border-block:1px solid var(--edge);margin-top:16px;padding-bottom:18px}
+#analysis .line,#fileSteps{margin:15px 0;display:flex;gap:6px;flex-wrap:wrap}
+#fileSteps button{flex:1 1 80px;padding:5px;font-size:13px}
+#fileSteps button[aria-pressed=true]{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+#fileSeek{width:100%;accent-color:var(--accent);margin:6px 0 15px}
+#fileEvidence{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--canvas);padding:16px;unicode-bidi:plaintext}
+#ip{max-width:100%}
+#modalBody .option small{overflow-wrap:anywhere}
+#sourceFilter{flex-wrap:wrap;margin:0 0 16px}
+#sourceFilter select{max-width:100%}
+.heading>div:first-child{min-width:0}
+#name{max-width:100%;overflow-wrap:anywhere;display:inline-block}
+#name svg{margin-left:10px}
+aside time,aside pre,.reportNote,#paper section,.eventRow span,.option span{overflow-wrap:anywhere}
+aside summary{cursor:pointer;color:var(--accent);margin-top:12px}
+aside pre{white-space:pre-wrap;unicode-bidi:plaintext;font-size:13px}
+.fileDiagram{position:relative;min-height:100%;min-width:530px;background:radial-gradient(circle,var(--dots) 1px,transparent 1.3px) center/19px 19px}
+.fileDiagram path{vector-effect:non-scaling-stroke}
+.fileNode{position:absolute;transform:translate(-50%,-29px);width:29%;padding:0;display:grid;justify-items:center;justify-content:stretch;gap:0;border:none;background:none;text-align:center;line-height:1.35;font-size:14px;grid-template-columns:minmax(0,1fr)}
+.fileNode>b,.fileNode>small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--canvas)}
+.fileNode>b{margin-top:8px}
+.fileNode.linked .glyph{border-color:var(--accent);color:var(--accent)}
+.fileNode[aria-pressed=true] .glyph{background:var(--cta);color:#280d0c;box-shadow:0 0 0 5px var(--tint)}
+.fileNode[aria-pressed=true] b{color:var(--accent)}
+button.fileNode:not(:disabled):hover{background:none}
+.fileNode:hover .glyph{transform:translateY(-2px);border-color:var(--accent)}
+.glyph .pin{position:absolute;left:-5px;top:-4px;background:var(--panel);padding:2px;color:var(--accent);border-radius:4px}
+button.fileNode:not(:disabled):active{transform:translate(-50%,-29px) scale(.98)}
+.fileNav{bottom:8px;gap:5px;left:10px;max-width:calc(100% - 126px);overflow-x:auto;white-space:nowrap}
+.fileNav button{font-size:12px;min-height:30px;padding:0 6px}
+@media(max-width:720px){
+.fileDiagram{min-width:0}
+.fileNode{width:31%;padding:0 2px;font-size:12px;transform:translate(-50%,-22px)}
+button.fileNode:not(:disabled):active{transform:translate(-50%,-22px) scale(.98)}
+.fileNode small{font-size:11px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#work">Skip to content</a>
+<header><nav>
+<strong class="brand"><span data-icon="route"></span>Log<span>Hunter</span></strong>
+<button data-do="dashboard" id="homeButton" aria-pressed="true">Dashboard</button>
+
+<div class="spacer"></div>
+<button data-do="search" class="search" aria-label="Search file"><i data-icon="search"></i><span>Search file</span><kbd>/</kbd></button>
+<button data-do="help" class="plain" title="Help and shortcuts" aria-label="Help and shortcuts"><i data-icon="circle-help"></i></button>
+<button data-do="theme" id="theme" class="plain" aria-label="Change theme"></button>
+</nav></header>
+<main id="work">
+<noscript>Enable JavaScript to open LogHunter.</noscript>
+<section id="dashboard">
+<h1 tabindex="-1" id="homeTitle">Dashboard</h1>
+<section class="importBox">
+<div><h2>Investigate a log file</h2><p>Open and search a log. Your file stays in this browser.</p>
+<small>LOG, TXT, CSV or JSON · UTF-8 · Maximum 5 MiB</small></div>
+<button class="accent" data-do="openFile">Choose file</button>
+<input id="upload" type="file" accept=".log,.txt,.csv,.json" hidden>
+</section>
+<p role="status" id="fileStatus"></p>
+<section id="reader" hidden>
+<div class="line"><h2 id="fileTitle"></h2><div class="spacer"></div><button data-do="clearFile">Close file</button></div>
+<section id="analysis" hidden>
+<h3>SSH activity</h3>
+<p id="totals"></p>
+<div class="line"><select id="ip" aria-label="Filter source address"></select><button data-do="openFileMap" class="accent">File map</button><button data-do="filePlay" id="filePlay">Play log</button></div>
+<div id="fileSteps"></div>
+<input type="range" id="fileSeek" min="0" aria-label="SSH activity sequence">
+<p id="filePosition" aria-live="polite"></p>
+<pre id="fileEvidence"></pre>
+<p id="fileHint"></p>
+</section>
+<h3>File contents</h3>
+<input id="findLine" type="search" aria-label="Search lines" placeholder="Search file contents">
+<p id="count" role="status"></p><pre id="raw" tabindex="0"></pre>
+<small id="formatHint">Playback is available for Linux SSH authentication logs. Other formats open as text.</small>
+</section>
+<section hidden><div class="line"><h2>Practice</h2><div class="spacer"></div><button data-do="resume" id="resume">Open map</button></div>
+<div id="caseList"></div></section>
+</section>
+<div id="investigation" hidden>
+<div class="heading">
+<div><div class="crumb" id="crumb"></div><h1><button id="name" data-do="cases"></button></h1><p id="intro"></p></div>
+<div class="actions"><button data-do="notes"><i data-icon="notebook-pen"></i>Notes</button><button class="accent" data-do="export"><i data-icon="download"></i>Export report</button></div>
+</div>
+<div id="sourceFilter" class="line" hidden><label for="mapIP">Jump to IP</label><select id="mapIP"></select><small>Mapped by IP and host in file order. Closing the file clears your notes.</small></div>
+<div class="workspace">
+<section class="canvas" aria-label="Incident reconstruction">
+<div class="toolbar">
+<div class="tabs"><button data-do="map"><i data-icon="git-fork"></i>Map</button><button data-do="list"><i data-icon="list"></i>Log</button><button data-do="tech"><i data-icon="scan-line"></i>ATT&amp;CK</button></div>
+<div class="tools">
+<select id="filter" aria-label="Filter priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option><option>Bookmarked</option><option>Not reviewed</option></select>
+</div></div>
+<div id="view"></div>
+<div class="player">
+<div class="line"><button data-do="prev" class="plain" aria-label="Previous event (left arrow)" title="Previous"><i data-icon="skip-back"></i></button>
+<button data-do="play" id="play" class="accent round"></button>
+<button data-do="next" class="plain" aria-label="Next event (right arrow)" title="Next"><i data-icon="skip-forward"></i></button></div>
+<div class="scrub"><input id="seek" type="range" min="0" value="0" aria-label="Event sequence"><div id="times"></div></div>
+<button data-do="speed" id="speed" aria-label="Playback speed 1×" title="Change playback speed">1×</button>
+</div>
+</section>
+<aside id="detail" aria-label="Evidence details"></aside>
+</div>
+<section class="timeline">
+<div class="line"><h2>Event sequence</h2><div class="spacer"></div><span id="progress"></span></div>
+<div id="strip"></div></section>
+</div>
+<footer>LogHunter<span id="storage">Files and notes stay in this tab.</span></footer>
+</main>
+<div id="announcer" class="sr" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="line"><h2 id="modalTitle"></h2><div class="spacer"></div><button class="plain" data-do="close" aria-label="Close"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+<div id="paper"></div>
+<script>const icons={"mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"></path><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"></rect>","laptop":"<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"></path><path d=\"M20.054 15.987H3.946\"></path>","fingerprint":"<path d=\"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4\"></path><path d=\"M14 13.12c0 2.38 0 6.38-1 8.88\"></path><path d=\"M17.29 21.02c.12-.6.43-2.3.5-3.02\"></path><path d=\"M2 12a10 10 0 0 1 18-6\"></path><path d=\"M2 16h.01\"></path><path d=\"M21.8 16c.2-2 .131-5.354 0-6\"></path><path d=\"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2\"></path><path d=\"M8.65 22c.21-.66.45-1.32.57-2\"></path><path d=\"M9 6.8a6 6 0 0 1 9 5.2v2\"></path>","inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"></polyline><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"></path>","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"></path>","share-2":"<circle cx=\"18\" cy=\"5\" r=\"3\"></circle><circle cx=\"6\" cy=\"12\" r=\"3\"></circle><circle cx=\"18\" cy=\"19\" r=\"3\"></circle><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"></line><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"></line>","calendar":"<path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path>","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"></path><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"></circle>","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path><path d=\"m9 12 2 2 4-4\"></path>","route":"<circle cx=\"6\" cy=\"19\" r=\"3\"></circle><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"></path><circle cx=\"18\" cy=\"5\" r=\"3\"></circle>","search":"<path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle>","chevron-down":"<path d=\"m6 9 6 6 6-6\"></path>","chevron-right":"<path d=\"m9 18 6-6-6-6\"></path>","chevron-left":"<path d=\"m15 18-6-6 6-6\"></path>","x":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"></path>","pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"></rect><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"></rect>","skip-back":"<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\"></path><path d=\"M3 20V4\"></path>","skip-forward":"<path d=\"M21 4v16\"></path><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"></path>","download":"<path d=\"M12 15V3\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><path d=\"m7 10 5 5 5-5\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","file-text":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path>","copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"></rect><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"></path>","list":"<path d=\"M3 5h.01\"></path><path d=\"M3 12h.01\"></path><path d=\"M3 19h.01\"></path><path d=\"M8 5h13\"></path><path d=\"M8 12h13\"></path><path d=\"M8 19h13\"></path>","git-fork":"<circle cx=\"12\" cy=\"18\" r=\"3\"></circle><circle cx=\"6\" cy=\"6\" r=\"3\"></circle><circle cx=\"18\" cy=\"6\" r=\"3\"></circle><path d=\"M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9\"></path><path d=\"M12 12v3\"></path>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path>","minus":"<path d=\"M5 12h14\"></path>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","maximize-2":"<path d=\"M15 3h6v6\"></path><path d=\"m21 3-7 7\"></path><path d=\"m3 21 7-7\"></path><path d=\"M9 21H3v-6\"></path>","minimize-2":"<path d=\"m14 10 7-7\"></path><path d=\"M20 10h-6V4\"></path><path d=\"m3 21 7-7\"></path><path d=\"M4 14h6v6\"></path>","bookmark":"<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"></path>","notebook-pen":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"></path><path d=\"M2 6h4\"></path><path d=\"M2 10h4\"></path><path d=\"M2 14h4\"></path><path d=\"M2 18h4\"></path><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"></path>","arrow-up-right":"<path d=\"M7 7h10v10\"></path><path d=\"M7 17 17 7\"></path>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","keyboard":"<path d=\"M10 8h.01\"></path><path d=\"M12 12h.01\"></path><path d=\"M14 8h.01\"></path><path d=\"M16 12h.01\"></path><path d=\"M18 8h.01\"></path><path d=\"M6 8h.01\"></path><path d=\"M7 16h10\"></path><path d=\"M8 12h.01\"></path><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"></rect>","folders":"<path d=\"M20 5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z\"></path><path d=\"M3 8.268a2 2 0 0 0-1 1.738V19a2 2 0 0 0 2 2h11a2 2 0 0 0 1.732-1\"></path>","clock-3":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 6v6h4\"></path>","check-check":"<path d=\"M18 6 7 17l-5-5\"></path><path d=\"m22 10-7.5 7.5L13 16\"></path>","file-json":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\"></path><path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"></path>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"></path><path d=\"M12 17h.01\"></path>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","circle-dot":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><circle cx=\"12\" cy=\"12\" r=\"1\"></circle>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\"></path>","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"></rect><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"></rect><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"></rect><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\"></path><path d=\"M12 12V8\"></path>","scan-line":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"></path><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"></path><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"></path><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"></path><path d=\"M7 12h10\"></path>"};
+const cases=[], techniques={}
+;
+// File evidence stays in memory. Never infer causation or a time zone from line order.
+function parseSSH(rows){
+  const events=[]
+  const pattern=/^(?:<\d{1,3}>)?([A-Za-z]{3}\s+\d{1,2}\s+\d\d:\d\d:\d\d|\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s+(\S+)\s+sshd(?:-session)?(?:\[\d+\])?:\s+(Failed|Accepted) (\S+) for (?:invalid user )?(\S+) from ([a-fA-F0-9.:]+) port (\d+)\b/
+  rows.forEach((line,i)=>{
+    const hit=line.match(pattern)
+    if(!hit || Number(hit[7])>65535)return
+    let ip
+    try{
+      const raw=hit[6]
+      if(!raw.includes(':')&&!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(raw))return
+      ip=new URL('http://'+(raw.includes(':')?'['+raw+']':raw)).hostname.replace(/[\[\]]/g,'')
+    }catch{return}
+    events.push({line:i,time:hit[1],host:hit[2],success:hit[3]==='Accepted',method:hit[4],user:hit[5],ip})
+  })
+  return events
+}
+function importedCase(name,input,rows){
+  const last=new Map(),failures=new Map()
+  const events=input.map((e,i)=>{
+    const key=JSON.stringify([e.host,e.ip,e.user])
+    const prior=failures.get(key)||0
+    const parent=last.get(key)??-1
+    last.set(key,i)
+    failures.set(key,e.success?0:prior+1)
+    const title=e.success?'Login successful':'Login failed'
+    return {...e,id:'file-'+e.line,i,parent,title,source:e.ip,asset:e.user+' @ '+e.host,prior,
+      timestamp:e.time,time:e.time.match(/\d\d:\d\d:\d\d/)?.[0]||'?',raw:rows[e.line],
+      risk:e.success?(prior>=3?'High':prior?'Medium':'Low'):(prior>=2?'High':'Medium'),
+      icon:e.success?'fingerprint':'key-round',tech:'',
+      observed:title+' using '+e.method+'. '+(prior?prior+' previous failures for the same account, IP and host since the log began or the last success.':''),
+      review:e.success?'Check the time and device with the account owner. A successful login alone does not prove compromise.':'Compare with normal account activity and review subsequent attempts.'}
+  })
+  const ok=events.filter(e=>e.success).length
+  return {id:'SSH',uploaded:true,title:name,events,
+    summary:events.length+' SSH attempts across '+rows.length+' lines · '+(events.length-ok)+' failed · '+ok+' successful. The map groups attempts by IP, host and account in file order.'}
+}
+;
+// Keep all three columns visible while paging through large source groups.
+function fileMap(){
+  const e=current
+  const group=filtered().filter(x=>x.host===e.host&&x.ip===e.ip)
+  const pageSize=3
+  const offset=Math.floor(group.indexOf(e)/pageSize)*pageSize
+  const page=group.slice(offset,offset+pageSize)
+  const users=new Map()
+  for(const x of page){
+    if(!users.has(x.user))users.set(x.user,[])
+    users.get(x.user).push(x)
+  }
+  const height=compact.matches?330:390
+  const paths=[],nodes=[]
+  const y=i=>height/2-22+(i-(page.length-1)/2)*(compact.matches?101:118)
+  const node=(x,pos,title,sub,active,event,kind)=>{
+    const attrs=event?'data-event="'+event.i+'" aria-pressed="'+(event===e)+'"':''
+    const tag=event?'button':'div'
+    const glyph=event?eventGlyph(event):`<span class="glyph" data-glyph="${kind}">${icon(kind,26)}</span>`
+    nodes.push(`<${tag} class="fileNode ${active?'linked':''}" style="left:${x}%;top:${pos}px" title="${esc(title+' · '+sub)}" ${attrs}>
+      ${glyph}<b>${esc(title)}</b><small>${esc(sub)}</small></${tag}>`)
+  }
+  function connect(a,b,start,end,active){
+    const middle=(a+b)/2
+    paths.push(`<path class="${active?'traced':''}" d="M${a},${start} C${middle},${start} ${middle},${end} ${b},${end}"/>`)
+  }
+  node(16,height/2-22,e.ip,'Host '+e.host,true,null,'network')
+  let i=0
+  for(const [user,attempts] of users){
+    const pos=y(i+(attempts.length-1)/2)
+    connect(16,49,height/2-22,pos,user===e.user)
+    node(49,pos,user,'SSH account',user===e.user,null,'laptop')
+    for(const attempt of attempts){
+      connect(49,83,pos,y(i),attempt===e)
+      node(83,y(i++),attempt.title,num(attempt.i)+' · '+attempt.time,attempt===e,attempt)
+    }
+  }
+  const button=(idx,label)=>group[idx]?`<button data-event="${group[idx].i}">${label}</button>`:''
+  return `<div class="stage"><div class="mapScroll" id="fileScroll">
+    <div class="fileDiagram" style="width:${zoom*100}%;height:${height}px;min-height:0">
+    <svg class="roads" aria-hidden="true" viewBox="0 0 100 ${height}" preserveAspectRatio="none">${paths.join('')}</svg>${nodes.join('')}</div></div>
+    <div class="legend fileNav">${button(offset-1,'Previous')}${offset+1}–${offset+page.length} / ${group.length} ${button(offset+pageSize,'Next')}</div>
+    <div class="zooms">${[['minus','Zoom out'],['maximize-2','Reset zoom'],['plus','Zoom in']].map(([id,label])=>`<button class="plain" data-do="${id}" aria-label="${label}" title="${label}">${icon(id,16)}</button>`).join('')}</div></div>`
+}
+;
+const $=id=>document.getElementById(id)
+const icon=(name,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const num=i=>String(i+1).padStart(2,'0')
+const caption=e=>num(e.i)+' · '+e.title
+const techniqueUrl=tech=>'https://attack.mitre.org/techniques/'+tech.replace('.','/')+'/'
+const storageKey='loghunter.production.en.v1'
+let saved={records:{}}
+try {
+  const raw=JSON.parse(localStorage.getItem(storageKey))
+  if(raw?.records && typeof raw.records==='object') saved=raw
+}catch{}
+let scene={events:[],uploaded:true}
+let current=Number.isInteger(saved.index)&&scene.events[saved.index]||scene.events[2]
+let mode='map',filter='',speed=1,timer=0,zoom=1,toastTimer
+const compact=window.matchMedia('(max-width:720px)')
+let fileRecords={},fileCase=null
+const record=e=>(e.raw!==undefined?fileRecords:saved.records)[e.id]??={}
+const date=c=>c.date.split('-').reverse().join('/')
+function persist(){
+
+  try{localStorage.setItem(storageKey,JSON.stringify(saved))}
+  catch{$('storage').textContent='Storage unavailable. Export before closing.'}
+}
+function toast(text){
+  clearTimeout(toastTimer)
+  $('toast').textContent=text
+  $('toast').className='show'
+  toastTimer=setTimeout(()=>$('toast').className='',2500)
+}
+function matches(e){
+  return !filter || e.risk===filter || (filter==='Bookmarked'&&record(e).star) || (filter==='Not reviewed'&&!record(e).done)
+}
+const filtered=()=>scene.events.filter(matches)
+function badge(e){
+  return `<span class="risk ${e.risk}">${e.risk}</span>`
+}
+function modeTheme(){
+  document.documentElement.dataset.theme=saved.light?'light':'dark'
+  $('theme').innerHTML=icon(saved.light?'moon':'sun')
+  $('theme').title=saved.light?'Dark theme':'Light theme'
+}
+function positions(count){
+  if(compact.matches)return [[155,85],[450,85],[745,85],[745,270],[450,270],[155,270]].slice(0,count)
+  if(count===6)return [[85,185],[252,185],[428,185],[647,79],[627,289],[814,289]]
+  if(count===5)return [[92,182],[282,182],[478,182],[713,81],[713,288]]
+  return [[107,181],[331,181],[557,181],[783,181]]
+}
+function eventGlyph(event){
+  const name=Object.hasOwn(icons,event.icon)?event.icon:'file-text'
+  const r=record(event)
+  return `<span class="glyph" data-glyph="${name}">${icon(name,26)}<small>${r.done?icon('check',13):num(event.i)}</small>${r.star?'<i class="pin">'+icon('bookmark',13)+'</i>':''}</span>`
+}
+function graph(){
+  if(scene.uploaded)return fileMap()
+  const places=positions(scene.events.length)
+  const active=new Set()
+  for(let e=current;e;e=scene.events[e.parent]) active.add(e.i)
+  const edges=scene.events.slice(1).map(e=>{
+    const [x,y]=places[e.parent], [u,v]=places[e.i]
+    const mid=(x+u)/2
+    const curve=compact.matches&&v!==y?`C${x},200 ${u},180 ${u},${v}`:`C${mid+30},${y} ${mid-30},${v} ${u},${v}`
+    return `<path class="${active.has(e.i)?'traced':''}" d="M${x},${y} ${curve}"/>`
+  }).join('')
+  const nodes=scene.events.map(e=>{
+    const [x,y]=places[e.i],r=record(e)
+    return `<button class="node ${active.has(e.i)?'path':''} ${matches(e)?'':'dim'}" data-event="${e.i}" style="left:${x/9}%;top:${y/4}%" aria-pressed="${e===current}" aria-label="${caption(e)}, ${e.time}" ${matches(e)?'':'disabled'}>
+    ${eventGlyph(e)}
+    <span class="nodeName">${e.title}</span><time>${e.time}</time></button>`
+  }).join('')
+  return `<div class="stage"><div class="mapScroll" id="mapScroll"><div class="diagram" style="width:${zoom*100}%">
+  <svg class="roads" aria-hidden="true" viewBox="0 0 900 400" preserveAspectRatio="none">${edges}</svg>${nodes}</div></div>
+  <div class="legend"><span>Selected path</span><span>Other links</span></div>
+  <div class="zooms">${[['minus','Zoom out'],['maximize-2','Reset zoom'],['plus','Zoom in']].map(([id,label])=>`<button class="plain" data-do="${id}" aria-label="${label}" title="${label}" ${id==='minus'&&zoom<=1||id==='plus'&&zoom>=2?'disabled':''}>${icon(id,16)}</button>`).join('')}</div></div>`
+}
+function rows(events,tech=false){
+  return events.map(e=>`<button class="eventRow" data-event="${e.i}" aria-pressed="${e===current}">${icon(e.icon,21)}
+  <span><strong>${tech?techniques[e.tech]:e.title}</strong><small>${tech?e.title:esc(e.asset)}${scene.uploaded?' · '+esc(e.ip):''}</small></span>
+  ${tech?'<code>'+e.tech+'</code>':badge(e)}<time>${e.time}</time></button>`).join('')
+}
+function renderView(){if(!current)return;
+  const before=$('mapScroll')
+  const scroll=before?[before.scrollLeft,before.scrollTop]:[0,0]
+  const list=filtered()
+  const visible=mode==='tech'?list.filter(e=>e.tech):list
+  const view=$('view')
+  if(!visible.length) view.innerHTML=`<div class="empty">${icon('list',32)}<p>${list.length?'No technique references for this selection.':'No events match this filter.'}</p><button data-do="reset">Show all events</button></div>`
+  else if(mode==='map') view.innerHTML=graph()
+  else view.innerHTML=`<div class="scrollRows">${mode==='tech'?'<p>Provisional MITRE ATT&amp;CK® mapping. Select a row to inspect the evidence.</p>':''}${rows(visible,mode==='tech')}</div>`
+  if(scene.uploaded && mode==='map'){
+    const box=$('fileScroll')
+    const chosen=box?.querySelector('[aria-pressed=true]')
+    if(chosen){
+      box.scrollTop=chosen.offsetTop-box.clientHeight/2
+      box.scrollLeft=chosen.offsetLeft-box.clientWidth*.75
+    }
+  }else if(!scene.uploaded && $('mapScroll')){
+    const box=$('mapScroll')
+    const point=positions(scene.events.length)[current.i]
+    box.scrollLeft=scroll[0]; box.scrollTop=scroll[1]
+    const x=box.scrollWidth*point[0]/900,y=box.scrollHeight*point[1]/400
+    if(x<scroll[0]+85||x>scroll[0]+box.clientWidth-85)box.scrollLeft=x-box.clientWidth/2
+    if(y<scroll[1]+60||y>scroll[1]+box.clientHeight-100)box.scrollTop=y-box.clientHeight/2
+  }
+  for(const btn of document.querySelectorAll('.tabs button'))btn.setAttribute('aria-pressed',String(mode===btn.dataset.do))
+}
+function detail(){
+  const e=current,r=record(e)
+  $('detail').innerHTML=`<div class="line"><span class="eyebrow">Evidence ${num(e.i)} / ${scene.events.length}</span><div class="spacer"></div>
+  <button class="plain star" data-do="star" aria-label="Bookmark event" title="Bookmark event" aria-pressed="${!!r.star}">${icon('bookmark')}</button></div>
+  <h2>${e.title}</h2>
+  <div class="line meta">${badge(e)}<time>${scene.uploaded?esc(e.timestamp):e.time+' WIB'}</time></div>
+  <dl><dt>Source</dt><dd>${esc(e.source)}</dd><dt>Asset</dt><dd>${esc(e.asset)}</dd></dl>
+  <h3>Observation</h3><p>${esc(e.observed)}</p>
+  ${scene.uploaded?`<details><summary>Original evidence · Line ${e.line+1}</summary><pre>${esc(e.raw)}</pre></details>`:''}
+  ${e.tech?`<a class="tech" href="${techniqueUrl(e.tech)}" target="_blank" rel="noopener noreferrer"><code>${e.tech}</code> ${techniques[e.tech]} ${icon('arrow-up-right',16)}</a>`:''}
+  <h3>What to verify</h3><p>${e.review}</p>
+  <div class="decision"><button class="${r.done?'ok':''}" data-do="done" aria-pressed="${!!r.done}">${icon(r.done?'circle-check':'check')}${r.done?'Reviewed':'Mark reviewed'}</button>
+  <button data-do="notes" aria-label="Event notes" title="Event notes" class="${r.note?'withNote':''}">${icon('notebook-pen')}</button></div>`
+}
+function player(){if(!current)return;
+  const list=sequence(), index=list.indexOf(current)
+  const play=$('play')
+  play.innerHTML=icon(timer?'pause':'play',17)
+  play.setAttribute('aria-label',timer?'Pause':'Play sequence')
+  play.title=timer?'Pause (space)':'Play sequence (space)'
+  play.disabled=list.length<2
+  document.querySelector('[data-do=prev]').disabled=index<=0
+  document.querySelector('[data-do=next]').disabled=index<0||index===list.length-1
+  $('seek').max=Math.max(1,list.length-1)
+  $('seek').value=Math.max(0,index)
+  $('seek').disabled=list.length<2
+  $('seek').setAttribute('aria-valuetext',current.time+' '+current.title)
+  $('times').innerHTML=list.length?`<time>${list[0].time}</time><time>${current.time}${scene.uploaded?'':' WIB'}</time><time>${list.at(-1).time}</time>`:''
+}
+function sequence(){
+  return filtered().filter(e=>mode!=='tech'||e.tech)
+}
+function draw(){if(!current)return;
+  const focus=document.activeElement
+  const selector=focus?.dataset.do?'[data-do="'+focus.dataset.do+'"]':null
+  const region=focus?.closest('#detail,#view,#strip')
+  const index=focus?.dataset.event
+  $('crumb').textContent=scene.uploaded?'Local file / SSH / Line '+(current.line+1):'Simulation  /  '+scene.id+'  /  '+date(scene)
+  $('name').innerHTML=esc(scene.title)+icon('chevron-down',24)
+  $('sourceFilter').hidden=!scene.uploaded
+  $('mapIP').value=scene.uploaded?current.ip:''
+  document.querySelector('[data-do=tech]').hidden=!!scene.uploaded
+  $('intro').textContent=scene.summary
+  $('filter').value=filter
+  renderView()
+  detail()
+  player()
+  $('progress').textContent=scene.events.filter(e=>record(e).done).length+' of '+scene.events.length+' reviewed'
+  $('strip').innerHTML=scene.events.map(e=>`<button data-event="${e.i}" aria-pressed="${current===e}"><span>${record(e).done?icon('circle-check',15):num(e.i)} <time>${e.time}</time></span>${e.title}</button>`).join('')
+  if(region && !focus.isConnected){
+    const key=selector||(index!==undefined?'[data-event="'+index+'"]':null)
+    if(key) region.querySelector(key)?.focus({preventScroll:true})
+  }
+  $('announcer').textContent=caption(current)+' '+current.time
+  persist()
+}
+function pause(){
+  clearInterval(timer)
+  timer=0
+}
+function select(e,auto=false){
+  if(!auto)pause()
+  if(!e)return
+  if(!matches(e))filter=''
+  if(mode==='tech'&&!e.tech)mode='map'
+  current=e
+  draw()
+}
+function step(direction,auto=false){
+  const list=sequence(),next=list[list.indexOf(current)+direction]
+  if(!next){pause();player();return}
+  if(auto&&next===list.at(-1))pause()
+  select(next,auto)
+}
+function togglePlay(){
+  if(timer){pause();player();return}
+  const list=sequence()
+  if(list.length<2)return
+  if(current===list.at(-1))select(list[0])
+  timer=setInterval(()=>step(1,true),2600/speed)
+  player()
+}
+const modal=$('modal')
+function openModal(title,html){
+  pause(); player()
+  $('modalTitle').textContent=title
+  $('modalBody').innerHTML=html
+  modal.showModal()
+}
+function searchResults(){
+  const term=$('query').value.trim().toLowerCase()
+  $('results').innerHTML=cases.map((c,i)=>{
+    const hits=c.events.filter(e=>[c.title,e.id,e.title,e.tech,techniques[e.tech],e.source,e.asset,e.observed,e.time,record(e).note].join(' ').toLowerCase().includes(term))
+    if(!hits.length)return ''
+    return '<h3>'+c.title+'</h3>'+hits.map(e=>`<button class="option" data-jump="${i}:${e.i}">${icon(e.icon)}<span>${e.title}<small>${e.asset}</small></span><time>${e.time}</time></button>`).join('')
+  }).join('')||'<p>No results. Try another asset, time or technique.</p>'
+}
+function jump(c,index){
+  modal.close()
+  showHome(false)
+  scene=c
+  zoom=1
+  filter=''
+  mode='map'
+  select(scene.events[index])
+}
+function exportData(){
+  return {simulation:!scene.uploaded,id:scene.id,title:scene.title,date:scene.date||null,timezone:scene.uploaded?null:'Asia/Jakarta',
+    events:scene.events.map(e=>({...e,technique:techniques[e.tech]||null,reviewed:!!record(e).done,marked:!!record(e).star,note:record(e).note||''}))}
+}
+function download(){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'}))
+  link.download='LogHunter-'+scene.id+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+  modal.close()
+}
+function printable(){
+  if(!$('dashboard').hidden){$('paper').textContent='';return}
+  const data=exportData()
+  $('paper').innerHTML=`<h1>LogHunter / ${esc(scene.title)}</h1><p>${scene.uploaded?'Local file · SSH':'Simulation '+data.id+' · '+date(scene)+' · WIB'}</p>`+data.events.map(e=>`
+  <section><h2>${caption(e)} · ${esc(e.timestamp||e.time)}</h2><b>${esc(e.source)} / ${esc(e.asset)} / Priority ${e.risk}</b>
+  <p>${esc(e.observed)}</p><p>Verification: ${e.review}</p>
+  ${scene.uploaded?'<p>Line '+(e.line+1)+' · '+esc(e.raw)+'</p>':''}
+  ${e.tech?'<p>Reference ATT&amp;CK: '+e.tech+' '+e.technique+'</p>':''}
+  <small>${e.reviewed?'Reviewed':'Not reviewed'}${e.marked?' · Bookmarked':''}</small>
+  <p class="reportNote">${esc(e.note)}</p></section>`).join('')
+}
+function mark(key){
+  pause()
+  const r=record(current)
+  r[key]=!r[key]
+  const remaining=sequence()
+  if(!remaining.includes(current)&&remaining.length)current=remaining[0]
+  if(!remaining.length){filter='';mode='map';toast('All selected events updated. Filter cleared.')}
+  draw()
+}
+function applyFilter(){
+  pause()
+  const remaining=sequence()
+  if(!remaining.length){
+    mode='list'
+    if(!filtered().length){filter='';toast('No matches. Showing all events.')}
+  }
+  if(!sequence().includes(current))current=sequence()[0]
+  draw()
+}
+function zoomBy(value){
+  zoom=value?Math.min(2,Math.max(1,zoom+value)):1
+  draw()
+}
+let lines=[],loadId=0
+let logEvents=[],playback=[],cursor=0,fileTimer=0
+function stopLog(){
+  clearInterval(fileTimer)
+  fileTimer=0
+  $('filePlay').textContent='Play log'
+}
+function openFileMap(){
+  if(!fileCase)return
+  const selected=fileCase.events.find(e=>e.line===playback[cursor]?.line)
+  jump(fileCase,selected?.i??0)
+  $('name').focus()
+}
+$('mapIP').onchange=()=>{
+  if(scene.uploaded)jump(scene,scene.events.findIndex(e=>e.ip===$('mapIP').value))
+}
+function showEvent(){
+  const e=playback[cursor]
+  if(!e)return
+  $('fileSeek').value=cursor
+  $('filePosition').textContent=`${cursor+1} / ${playback.length} · Line ${e.line+1} · ${e.time} · Login ${e.success?'successful':'failed'}`
+  $('fileEvidence').textContent=lines[e.line]
+  const failures=e.success?fileCase.events[e.i].prior:0
+  $('fileHint').textContent=failures?`Previous failures from this IP for the same account and host — ${failures}. Check with the account owner.`:`Account ${e.user} · Source ${e.ip} · Host ${e.host}`
+  const start=Math.max(0,Math.min(cursor-4,playback.length-9))
+  $('fileSteps').innerHTML=playback.slice(start,start+9).map((x,i)=>`<button data-log="${start+i}" aria-pressed="${cursor===start+i}" title="Line ${x.line+1}">${start+i+1} · ${x.success?'Success':'Failed'}</button>`).join('')
+}
+function selectSource(){
+  stopLog()
+  cursor=0
+  const ip=$('ip').value
+  playback=logEvents.filter(e=>!ip||ip===e.ip)
+  const ok=playback.filter(e=>e.success).length
+  $('totals').textContent=`${playback.length} login attempts · ${playback.length-ok} failed · ${ok} successful · In file order`
+  $('fileSeek').max=Math.max(1,playback.length-1)
+  $('fileSeek').disabled=$('filePlay').disabled=playback.length<2
+  showEvent()
+}
+function playLog(){
+  if(fileTimer){stopLog();return}
+  if(playback.length<2)return
+  if(cursor===playback.length-1)cursor=0
+  showEvent()
+  $('filePlay').textContent='Pause log'
+  fileTimer=setInterval(()=>{
+    cursor++
+    showEvent()
+    if(cursor===playback.length-1)stopLog()
+  },1800)
+}
+$('ip').onchange=selectSource
+$('fileSeek').oninput=e=>{stopLog();cursor=Number(e.target.value);showEvent()}
+$('fileSteps').onclick=e=>{
+  const button=e.target.closest('[data-log]')
+  if(!button)return
+  stopLog()
+  cursor=Number(button.dataset.log)
+  showEvent()
+  $('fileSteps').querySelector('[aria-pressed=true]')?.focus()
+}
+function clearFile(){
+  ++loadId
+  stopLog()
+  if(current){
+    for(const id of ['name','intro','view','detail','strip','crumb','times','progress'])$(id).textContent=''
+    pause()
+    scene={events:[],uploaded:true}
+    current=scene.events[saved.index]||scene.events[0]
+    mode='map';filter='';zoom=1
+    showHome(true)
+    draw()
+  }
+  fileCase=null
+  fileRecords={}
+  $('mapIP').textContent=$('paper').textContent=$('modalBody').textContent=''
+  logEvents=[]
+  playback=[]
+  $('analysis').hidden=true
+  for(const id of ['ip','totals','fileSteps','fileEvidence','fileHint','filePosition'])$(id).textContent=''
+  lines=[]
+  $('upload').value=$('findLine').value=''
+  for(const id of ['fileStatus','raw','count','fileTitle'])$(id).textContent=''
+  $('reader').hidden=true
+}
+function preview(){
+  const term=$('findLine').value.toLowerCase()
+  const page=[]
+  let hits=0
+  const pretty=$('fileTitle').textContent.toLowerCase().endsWith('.json')
+  lines.forEach((line,i)=>{
+    if(term&&!line.toLowerCase().includes(term))return
+    if(++hits<=500)page.push((i+1)+'  '+line)
+  })
+  $('count').textContent=hits+' of '+lines.length+' lines'+(hits>500?' · Showing the first 500 results':'')+(pretty?' · Formatted JSON':'')
+  $('raw').textContent=page.join('\n')||'No results. Try another term.'
+  $('raw').scrollTop=0
+}
+async function readLog(file){
+  if(!file)return
+  clearFile()
+  const id=loadId
+  if(!/\.(txt|log|csv|json)$/i.test(file.name)||!file.size||file.size>5242880){
+    $('fileStatus').textContent='Choose a nonempty LOG, TXT, CSV or JSON file up to 5 MiB.'
+    return
+  }
+  $('fileStatus').textContent='Reading file…'
+  try{
+    let text=await file.text()
+    if(id!==loadId)return
+    if(!text.trim()||text.includes('\0'))throw Error()
+    if(/\.json$/i.test(file.name))text=JSON.stringify(JSON.parse(text),null,2)
+    lines=text.split(/\r\n?|\n/)
+    if(!lines.at(-1))lines.pop()
+    $('fileTitle').textContent=file.name
+    $('reader').hidden=false
+    $('fileStatus').textContent=''
+    logEvents=parseSSH(lines)
+    if(logEvents.length){
+      const sources=[...new Set(logEvents.map(e=>e.ip))]
+      $('ip').innerHTML='<option value="">All source IPs</option>'+sources.map(ip=>`<option>${ip}</option>`).join('')
+      $('ip').value=''
+      $('analysis').hidden=false
+      fileCase=importedCase(file.name,logEvents,lines)
+      logEvents=fileCase.events
+      selectSource()
+      $('mapIP').innerHTML=sources.map(ip=>`<option>${ip}</option>`).join('')
+    }
+    preview()
+    if(fileCase){
+      const focus=fileCase.events.find(e=>e.success&&e.risk==='High')||fileCase.events.find(e=>e.risk==='High')||fileCase.events[0]
+      cursor=focus.i
+      showEvent()
+      jump(fileCase,focus.i)
+      $('name').focus()
+    }else $('fileStatus').textContent='No SSH Accepted or Failed events found. Search the text below.'
+  }catch{
+    if(id===loadId)$('fileStatus').textContent='Cannot read file. Check UTF-8 encoding or JSON structure.'
+  }
+}
+$('upload').onchange=e=>readLog(e.target.files[0])
+$('findLine').oninput=preview
+function showHome(home){
+  pause()
+  stopLog()
+  $('dashboard').hidden=!home
+  $('investigation').hidden=home
+  $('homeButton').setAttribute('aria-pressed',String(home))
+  if(home){
+    $('caseList').innerHTML=cases.map((c,i)=>`<button class="option" data-jump="${i}:0"><code>${c.id}</code><span><b>${c.title}</b><small>${c.summary}</small><small>${c.events.filter(e=>record(e).done).length} of ${c.events.length} reviewed</small></span>${icon('chevron-right')}</button>`).join('')
+    $('resume').textContent=scene.uploaded?'Return to file map':'Open '+scene.id
+  }
+}
+const actions={
+  dashboard(){showHome(true);$('homeTitle').focus()},
+  resume(){showHome(false);draw();$('name').focus()},
+  openFile(){$('upload').click()},
+  filePlay:playLog,
+  openFileMap,
+  replayFile(){
+    modal.close()
+    showHome(true)
+    $('reader').scrollIntoView?.()
+    cursor=0
+    showEvent()
+    playLog()
+  },
+  clearFile,
+  cases(){
+    stopLog()
+    const fileOption=logEvents.length?`<button class="option" data-do="openFileMap">${icon('git-fork')}<span>File map<small>${esc(fileCase.title)} · ${logEvents.length} events</small></span></button><button class="option" data-do="replayFile">${icon('play')}<span>Replay log<small>${playback.length} matching events</small></span></button>`:''
+    openModal('Current file',fileOption+''+cases.map((c,i)=>`<button class="option" data-jump="${i}:0">
+    <code>${c.id}</code><span><b>${c.title}</b><small>${c.summary}</small><small>${c.events.filter(e=>record(e).done).length} of ${c.events.length} reviewed · ${date(c)}</small></span>
+    ${icon(c===scene?'check':'chevron-right')}</button>`).join(''))
+  },
+  theme(){saved.light=!saved.light;modeTheme();persist()},
+  close(){modal.close()},
+  help(){openModal('Investigation guide',`
+    <p>Choose a log on the dashboard. Use text search for any supported file. Recognized SSH logins open an interactive map grouped by IP, host and account.</p>
+    <p>Playback follows file order. Links do not establish causation. Export your notes before closing the file.</p>
+    <dl><dt>/</dt><dd>Search file</dd><dt>Space</dt><dd>Play or pause</dd><dt>← / →</dt><dd>Change event</dd><dt>N</dt><dd>Add note</dd><dt>B</dt><dd>Bookmark</dd><dt>Esc</dt><dd>Close dialog</dd></dl>`)},
+  search(){
+    showHome(true)
+    if($('reader').hidden){$('fileStatus').textContent='Choose a file to search.';return}
+    $('findLine').focus()
+  },
+  notes(){
+    const r=record(current)
+    openModal('Investigation notes',`<p>${caption(current)} · ${current.time}</p>
+    <textarea id="note" maxlength="4000" aria-label="Notes" placeholder="What have you confirmed? What evidence is missing?"></textarea>
+    <div class="line"><small id="saveLabel">${scene.uploaded?'Only while this file is open':'Saved in this browser'}</small><div class="spacer"></div><button class="accent" data-do="close">Done</button></div>`)
+    $('note').value=r.note||''
+    $('note').oninput=()=>{r.note=$('note').value;if(!scene.uploaded){persist();$('saveLabel').textContent=$('storage').textContent}}
+    $('note').focus()
+    modal.addEventListener('close',()=>{draw()},{once:true})
+  },
+  export(){
+    openModal('Export report',`<p>${esc(scene.title)} · All ${scene.events.length} events and notes, regardless of filters. ${scene.uploaded?'Report includes original log lines.':''}</p>
+    <button class="option" data-do="json">${icon('file-json',26)}<span>Download JSON<small>Structured data for further analysis</small></span></button>
+    <button class="option" data-do="print">${icon('printer',26)}<span>Print or save PDF<small>Choose Save as PDF in the print dialog</small></span></button>`)
+  },
+  json:download, print(){modal.close();printable();window.print()},
+  done:()=>mark('done'),star:()=>mark('star'),
+  map(){mode='map';applyFilter()}, list(){mode='list';applyFilter()},
+  tech(){mode='tech';pause();if(!sequence().includes(current)&&sequence().length)current=sequence()[0];draw()},
+  reset(){mode='map';filter='';select(current)},
+  play:togglePlay,prev:()=>step(-1),next:()=>step(1),
+  speed(){
+    speed=speed===1 ? 2 : speed===2 ? 0.5 : 1
+    $('speed').textContent=speed+'×'
+    $('speed').setAttribute('aria-label','Playback speed '+speed+'×')
+    if(timer){pause();togglePlay()}
+  },
+  minus:()=>zoomBy(-.25),plus:()=>zoomBy(.25),'maximize-2':()=>zoomBy(0)
+}
+document.addEventListener('click',event=>{
+  const el=event.target.closest('button')
+  if(!el||el.disabled)return
+  if(el.dataset.jump){
+    const [i,j]=el.dataset.jump.split(':').map(Number)
+    jump(cases[i],j)
+  }else if(el.dataset.event!==undefined)select(scene.events[Number(el.dataset.event)])
+  else actions[el.dataset.do]?.()
+})
+$('filter').onchange=e=>{filter=e.target.value;applyFilter()}
+$('seek').oninput=e=>select(sequence()[Number(e.target.value)])
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||modal.open||e.target.closest('textarea,input,select'))return
+  if(!$('dashboard').hidden&&e.key!=='/')return
+  if(e.key===' '&&e.target.closest('button,a'))return
+  const action={'/':'search',' ':'play',ArrowLeft:'prev',ArrowRight:'next',n:'notes',b:'star','?':'help'}[e.key]
+  if(action){e.preventDefault();actions[action]()}
+})
+window.onbeforeprint=printable
+compact.addEventListener('change',()=>{zoom=1;renderView()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();stopLog();player()}})
+for(const i of document.querySelectorAll('[data-icon]'))i.innerHTML=icon(i.dataset.icon)
+modeTheme()
+showHome(true)
+draw()
+</script>
+</body></html>
+
+<!-- LogHunter
+MIT License
+
+Copyright (c) 2026 ZhicoApta
+Copyright (c) 2026 mayleneee01
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Lucide icons
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+- --
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
