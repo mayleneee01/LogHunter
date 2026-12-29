@@ -1,28 +1,80 @@
 # LogHunter
 
-LogHunter is a browser-based log viewer for reviewing SSH authentication activity. Open a file, follow a source IP across accounts, check the original log lines and export your findings.
+Investigate SSH logins in your browser. Follow a source IP to an account, replay login attempts in file order, and check the original log line before recording a finding.
 
-## Getting started
+[Download the standalone HTML](https://raw.githubusercontent.com/mayleneee01/LogHunter/main/index.html) · [Quick start](#quick-start) · [How priority works](#how-priority-works) · [MIT license](LICENSE)
 
-Open `index.html` in a modern browser or serve that file on a static HTTPS host. The app starts empty and requires no server, API key or account.
+![LogHunter showing a successful SSH login after three failures for the same account, host and IP](docs/ssh-map.png)
 
-1. Choose a UTF-8 LOG, TXT, CSV or JSON file up to 5 MiB.
-2. Review recognized SSH events in the map or list. Use the dashboard to search file contents and filter playback by source IP. The text preview displays the first 500 matching lines.
-3. Select an event to inspect its source line, bookmark it, add notes or mark it as reviewed.
-4. Export JSON or use the print dialog to save a PDF before closing the file.
+*The screenshot uses synthetic records. The app opens with an empty workspace.*
 
-## What the map means
+## Quick start
 
-The parser recognizes common Linux sshd Accepted and Failed messages. Other records remain searchable as text. Events follow file order. The map groups attempts by source IP, host and account. A high priority label can result from repeated failures or a success following at least three failures in the same group. These labels help prioritize review. They do not establish account compromise.
+**Open the file directly.** Save the standalone HTML as `index.html` and open it in a modern browser. If your browser displays the HTML source, use **Save page as**. The app works offline without an account or a backend.
 
-## Privacy
+**Or run a local server.** With Git and Python 3 installed, run these commands in a terminal.
 
-Files and review notes stay in the current tab. Closing the file or reloading clears them. The theme preference is saved locally. Exported reports contain original log lines and may include sensitive data.
+```bash
+git clone https://github.com/mayleneee01/LogHunter.git
+cd LogHunter
+python3 -m http.server 8174 --bind 127.0.0.1
+```
 
-## Development
+Open [localhost on port 8174](http://127.0.0.1:8174/). Stop the server with Ctrl+C.
 
-Edit the files in `src/` and run `node build.mjs` to regenerate the standalone HTML. No npm installation is required. Run `node --test tests/*.mjs` to check parsing and grouping.
+## Review a login sequence
+
+1. Click **Choose file** and select a UTF-8 `.log`, `.txt`, `.csv` or `.json` file up to 5 MiB.
+2. For recognized SSH messages, use **Map** to follow an IP, account and login result. Switch to **Log** to compare attempts. Playback follows file order, even if timestamps are out of order.
+3. Select an event and expand **Original evidence** to check the source line. Bookmark it, write a note or mark it as reviewed.
+4. Choose **Export report** to download JSON or print to PDF. The report includes all recognized events and notes, even when a filter is active.
+
+### What the parser recognizes
+
+The SSH parser looks for common Linux `sshd` and `sshd-session` messages with an `Accepted` or `Failed` outcome. It reads IPv4 and IPv6 addresses. The dashboard can search other text, including formatted JSON, and displays the first 500 matching lines. CSV and JSON fields are not automatically converted into SSH events.
+
+### How priority works
+
+LogHunter counts earlier failures separately for each **source IP, host and account**. A successful login resets that group's counter. There is no time window.
+
+| Earlier failures in the group | Failed login | Successful login |
+| --- | --- | --- |
+| 0 | Medium | Low |
+| 1 | Medium | Medium |
+| 2 | High | Medium |
+| 3 or more | High | High |
+
+In the screenshot, three failures precede a successful login within 23 seconds. The fourth event is high priority. The log confirms that authentication succeeded. To determine who signed in, check the time and device with the account owner.
+
+## Privacy and exports
+
+LogHunter reads files in the browser. Closing a file, replacing it or refreshing the tab clears the current review. Only the theme preference persists. **Export before closing** and treat reports as sensitive because they include original log lines.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `/` | Search the open file |
+| `Space` | Play or pause |
+| `←` / `→` | Previous or next event |
+| `B` / `N` | Toggle bookmark or open notes |
+| `Esc` | Close a dialog |
+
+## Build and test
+
+The app uses JavaScript, HTML, CSS and SVG. Edit the files in `src/`, then use Node.js 22 to rebuild the standalone page and test the parser. No npm install is needed.
+
+```bash
+node build.mjs
+node --test tests/*.mjs
+```
+
+Commit the regenerated `index.html` with source changes. The parser lives in [src/import.js](src/import.js), the map in [src/filemap.js](src/filemap.js), and the review controls in [src/app.js](src/app.js).
+
+## Static hosting
+
+Serve only the built `index.html` on a static host. This repository also has a dedicated [gh-pages branch](https://github.com/mayleneee01/LogHunter/tree/gh-pages) containing the standalone page and `.nojekyll`. In **Settings → Pages**, select **Deploy from a branch**, choose **gh-pages** and **/ (root)**, then save. After changing the app, copy the rebuilt HTML to that branch and push it to publish the update.
 
 ## License
 
-LogHunter's original code is licensed under the [MIT License](LICENSE). Lucide icons retain their [original license and attribution](LUCIDE-LICENSE.txt).
+LogHunter is available under the [MIT License](LICENSE). Lucide icons retain their [license and attribution](LUCIDE-LICENSE.txt).
